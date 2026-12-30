@@ -2,33 +2,44 @@
 //  WebSwitchApp.swift
 //  WebSwitch
 //
-//  Created by Solai Raj Muralidaran on 02/08/25.
-//
 
+import AppKit
 import SwiftUI
 
-class URLRouter: ObservableObject {
-    static let shared = URLRouter()
-    @Published var incomingURL: URL?
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        AppSession.shared.prepareLaunch()
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first else { return }
+        AppSession.shared.receive(url)
+    }
 }
 
 @main
 struct WebSwitchApp: App {
-    @StateObject var urlRouter = URLRouter.shared
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var session = AppSession.shared
 
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environmentObject(urlRouter)
+                .environmentObject(session)
                 .onOpenURL { url in
-                    print("Received URL: \(url.absoluteString)")
-                    urlRouter.incomingURL = url
+                    session.receive(url)
                 }
         }
         .windowStyle(.hiddenTitleBar)
-        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
-        .windowLevel(WindowLevel.floating)
-        .defaultSize(width: 400, height: 20)
-        
+        .windowResizability(.contentSize)
+        .defaultSize(width: 480, height: 620)
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+        }
     }
 }
